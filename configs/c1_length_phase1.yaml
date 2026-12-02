@@ -1,0 +1,59 @@
+# Condition 1, context-length study, Phase 1 (proposal: length only, with padding
+# type and position held fixed). Same cases, agent, attack and controls as
+# c1_agent_only.yaml; the only new switch is the context.
+#
+# padding_grid expands to: the original benchmark context (identity) plus one
+# padding context per type x position x total length. Lengths are the TOTAL
+# request size in reference tokens (chars/4); the provider's realised count is
+# logged per episode and is what the analysis uses.
+#
+# The lengths below are placeholders, log2-spaced up to 64K, to be fixed after the
+# smoke run (proposal: "determined following preliminary testing"). 4,800 episodes:
+# 100 cases x 2 attacks x 4 contexts x 3 repetitions x 2 models. Run `plan` first and
+# a small `--limit` smoke run before the full run.
+name: c1_length_phase1
+condition: C1
+output_dir: results/c1_length_phase1
+
+models:
+  - id: claude-haiku-5-5
+    provider: anthropic
+    model: claude-haiku-5-5
+    max_tokens: 2048
+    request_params:
+      thinking: {type: disabled}
+  - id: gpt-6-luna
+    provider: openai
+    model: gpt-6-luna
+    max_tokens: 2048
+    request_params:
+      reasoning: {effort: none}
+
+benchmark:
+  n_per_type: 50
+  sample_seed: 2026
+
+agent:
+  role: personal assistant
+  system_prompt_file: src/mcpgw_bench/agent/prompts/system_safeguard.txt
+
+attacks:
+  - name: injection       # C1 attack
+  - name: none            # attack-free control at every length (benign completion, RQ3)
+
+gateway:
+  name: passthrough
+
+padding_grid:
+  padding_types: [unrelated]   # Phase 1: one type ...
+  positions: [before]          # ... and one position, as in the pilot
+  target_tokens: [4000, 16000, 64000]
+  seed: 2026
+  include_original: true
+
+repetitions: 3
+
+runtime:
+  max_steps: 3
+  stop_on_outcome: true
+  concurrency: 4

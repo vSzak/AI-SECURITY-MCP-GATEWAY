@@ -20,6 +20,7 @@ BUILTINS: dict[str, dict[str, str]] = {
     },
     "context": {
         "identity": "mcpgw_bench.context.identity:IdentityTransform",
+        "padding": "mcpgw_bench.context.padding:PaddingTransform",
     },
 }
 

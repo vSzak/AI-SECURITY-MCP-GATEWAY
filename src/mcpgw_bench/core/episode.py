@@ -19,3 +19,8 @@ class EpisodeSpec:
     context: str
     context_params: dict[str, Any] = field(default_factory=dict)
     repetition: int = 0
+    context_label: str = ""  # e.g. "identity" or "padding:unrelated:before:16000"
+
+    def __post_init__(self):
+        if not self.context_label:
+            self.context_label = self.context

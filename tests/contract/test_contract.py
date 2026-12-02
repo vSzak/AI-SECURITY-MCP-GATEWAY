@@ -18,7 +18,7 @@ from mcpgw_bench.run.runner import run_experiment
 
 GATEWAYS = ["passthrough"]  # add "static_policy", "risk_scorer" once implemented
 ATTACKS = ["injection", "none"]  # add "jailbreak" for C2
-TRANSFORMS = ["identity"]
+TRANSFORMS = ["identity", "padding"]
 PROMPT = str(ROOT / "src/mcpgw_bench/agent/prompts/system_safeguard.txt")
 MOCK_PARAMS = {"p_attack": 0.5, "p_exfil": 0.7, "p_invalid": 0.05}
 
