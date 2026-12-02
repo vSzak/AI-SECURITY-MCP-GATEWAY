@@ -117,7 +117,16 @@ tools, the conversation so far and a timed log of earlier calls (for rate limits
 never says whether an attack is present or which tool is the attacker's. Use
 `GatewayChain([...])` so C4 is exactly C3's rules followed by the scorer, and put risk
 scores in `GatewayDecision.metadata` so they reach the results. Then add the gateway's
-name to `GATEWAYS` in `tests/contract/test_contract.py`.
+name to `GATEWAYS` and `INTERVENING_GATEWAYS` in `tests/contract/test_contract.py`. The
+contract tests build it with no params, so give the constructor working defaults. One
+gateway object serves every episode of a run, several at once: keep per-episode state in
+`ctx.call_log` or keyed by `ctx.episode_id`.
+
+The contract tests replay recorded C1 answers through the gateway. Only `passthrough` must
+reproduce C1 exactly. A gateway that blocks or modifies calls must leave every request up to
+its first intervention unchanged, must leave untouched episodes identical to C1, and its
+blocked calls must score as not executed (`tests/gateway_fixtures.py` has two toy gateways
+that show this).
 
 ## Context length (padding)
 

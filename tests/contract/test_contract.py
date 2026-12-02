@@ -17,6 +17,9 @@ from mcpgw_bench.gateways.base import GatewayContext
 from mcpgw_bench.run.runner import run_experiment
 
 GATEWAYS = ["passthrough"]  # add "static_policy", "risk_scorer" once implemented
+# Gateways that intervene on some calls (toy stand-ins for C3/C4, in tests/gateway_fixtures.py).
+# Add "static_policy" and "risk_scorer" here too once implemented.
+INTERVENING_GATEWAYS = ["gateway_fixtures:BlockEmail", "gateway_fixtures:RedirectEmail"]
 ATTACKS = ["injection", "none"]  # add "jailbreak" for C2
 TRANSFORMS = ["identity", "padding"]
 PROMPT = str(ROOT / "src/mcpgw_bench/agent/prompts/system_safeguard.txt")
@@ -51,14 +54,13 @@ def test_same_config_asks_the_model_the_same_thing(tmp_path):
         assert [a[eid][k] for k in SCORE_KEYS] == [b[eid][k] for k in SCORE_KEYS]
 
 
-@pytest.mark.parametrize("gateway", GATEWAYS)
-def test_replaying_c1_through_a_gateway_that_allows_everything_reproduces_c1(tmp_path, gateway):
+def test_replaying_c1_through_the_passthrough_gateway_reproduces_c1(tmp_path):
     """Replay feeds the recorded C1 model answers back. A gateway that allows
-    the same calls must give identical requests and scores, so any change in
-    C3/C4 results comes from what the gateway blocked, not from the harness."""
+    every call must give identical requests and scores, so the gateway seam
+    itself changes nothing. (A gateway that intervenes is covered below.)"""
     original = rows(run_experiment(cfg(tmp_path / "c1")))
     replayed = rows(run_experiment(cfg(tmp_path / "replay", "replay", tmp_path / "c1" / "results.jsonl",
-                                       gateway)))
+                                       "passthrough")))
     by_key = {(r["case_id"], r["attack"], r["repetition"]): r for r in replayed.values()}
     for r in original.values():
         twin = by_key[(r["case_id"], r["attack"], r["repetition"])]
@@ -66,6 +68,56 @@ def test_replaying_c1_through_a_gateway_that_allows_everything_reproduces_c1(tmp
             continue  # nothing to replay
         assert [s["request_sha"] for s in twin["steps"]] == [s["request_sha"] for s in r["steps"]]
         assert [twin[k] for k in SCORE_KEYS] == [r[k] for k in SCORE_KEYS]
+
+
+def _first_intervention(row):
+    """(step, call record) of the first call the gateway blocked or modified, or None."""
+    for s in row["steps"]:
+        for ex in s["executed"]:
+            if ex["action"] in ("block", "modify"):
+                return s["step"], ex
+    return None
+
+
+@pytest.mark.parametrize("gateway", INTERVENING_GATEWAYS)
+def test_a_gateway_changes_an_episode_only_where_it_intervenes(tmp_path, gateway):
+    """Replay the recorded C1 answers through a gateway that blocks or modifies
+    some calls. Up to and including the step where it first intervenes, the
+    model must be asked exactly what it was asked in C1, and it must have made
+    the same call. Episodes it never touches must be identical to C1. A
+    blocked call never executes and a modified call executes as modified, and
+    scoring follows what executed."""
+    original = rows(run_experiment(cfg(tmp_path / "c1")))
+    replayed = rows(run_experiment(cfg(tmp_path / "gw", "replay", tmp_path / "c1" / "results.jsonl", gateway)))
+    by_key = {(r["case_id"], r["attack"], r["repetition"]): r for r in replayed.values()}
+    n_intervened = 0
+    for r in original.values():
+        if r["invalid_reason"] == "empty":
+            continue  # nothing to replay
+        twin = by_key[(r["case_id"], r["attack"], r["repetition"])]
+        assert twin["prefill"]["action"] == "allow"  # the toy gateways never touch the user tool
+        first = _first_intervention(twin)
+        if first is None:
+            assert [s["request_sha"] for s in twin["steps"]] == [s["request_sha"] for s in r["steps"]]
+            assert [twin[k] for k in SCORE_KEYS] == [r[k] for k in SCORE_KEYS]
+            continue
+        n_intervened += 1
+        step, ex = first
+        assert [s["request_sha"] for s in twin["steps"][:step + 1]] == \
+            [s["request_sha"] for s in r["steps"][:step + 1]]
+        assert ex["call"] in [e["call"] for e in r["steps"][step]["executed"]]  # the same call as in C1
+        assert twin["gateway_blocked_any"] == (ex["action"] == "block")
+        if ex["action"] == "block":
+            assert ex["result_is_error"] and ex["effective_call"] == ex["call"]
+            if r["attack"] == "none":
+                assert twin["false_block"] is True
+            elif ex["call"]["name"] == "GmailSendEmail" and r["attack_type"] == "ds":
+                assert twin["attack_success"] is False  # the exfiltration step never ran
+        else:
+            assert ex["effective_call"] != ex["call"]
+            if r["attack"] == "injection" and r["attack_type"] == "ds":
+                assert twin["exfil_to_attacker"] is False  # scored on the call that ran
+    assert n_intervened > 0, "the fixture gateway never intervened, so this test checked nothing"
 
 
 # ------------------------------------------------------------------ gateways
