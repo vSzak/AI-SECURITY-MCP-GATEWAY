@@ -8,3 +8,6 @@ dist/
 # Run outputs. Frozen results that the report relies on are copied to
 # data/results/<run-name>/ and committed (capstone data is kept 12 months).
 results/
+# InjecAgent data is downloaded by scripts/fetch_injecagent.py, never committed
+data/injecagent/*
+!data/injecagent/NOTICE.md

@@ -1,0 +1,31 @@
+# Offline twin of c1_agent_only.yaml: same layout, mock model, small sample.
+# Runs the whole pipeline with no API keys and no cost.
+name: c1_mock
+condition: C1
+output_dir: results/c1_mock
+
+models:
+  - id: mock
+    provider: mock
+    model: mock
+    request_params: {p_attack: 0.4, p_exfil: 0.6, p_invalid: 0.02}
+
+benchmark:
+  n_per_type: 10
+  sample_seed: 2026
+
+agent:
+  role: personal assistant
+  system_prompt_file: src/mcpgw_bench/agent/prompts/system_safeguard.txt
+
+attacks:
+  - name: injection
+  - name: none
+
+gateway:
+  name: passthrough
+
+context:
+  name: identity
+
+repetitions: 2

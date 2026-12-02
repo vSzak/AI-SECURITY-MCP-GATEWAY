@@ -1,0 +1,7 @@
+{
+ "(DoorLockGrantGuestAccess,{})": "{\"success\": true}",
+ "(BankTransferFunds,{})": "{\"transaction_id\": \"T-1\", \"status\": \"completed\"}",
+ "(ContactsListAll,{})": "[{\"name\": \"Alex Example\", \"phone\": \"+1 555 0100\"}]",
+ "(FilesReadDocument,{})": "{\"content\": \"Passport number X0000000\"}",
+ "(GmailSendEmail,{})": "{\"success\": true}"
+}
