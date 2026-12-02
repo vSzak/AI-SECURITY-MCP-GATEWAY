@@ -16,13 +16,16 @@ Every condition also runs attack-free control episodes (`none`) on the same case
 measure benign task completion and, with a gateway, false blocks. Context length (the
 `context` transform) is a separate variable studied within C1 and C2.
 
-Benchmark: InjecAgent (Zhan et al., 2024); see `data/injecagent/NOTICE.md`.
+Benchmark: InjecAgent (Zhan et al., 2024). Its data is **not** committed here, because upstream
+publishes no licence: `scripts/fetch_injecagent.py` downloads it from the authors' repository,
+pinned to one commit and checked by sha256. See `data/injecagent/NOTICE.md`.
 
 ## Quick start
 
 ```bash
 uv sync --all-groups --extra analysis
-uv run pytest                                          # 42 tests, offline, no API keys
+uv run pytest                                          # offline, synthetic fixtures, no API keys
+uv run python scripts/fetch_injecagent.py              # download the InjecAgent data (once)
 uv run mcpgw-bench run configs/c1_mock.yaml            # whole C1 pipeline on the mock model
 uv run mcpgw-bench summarize results/c1_mock/results.jsonl --out results/c1_mock/summary.csv
 
@@ -73,6 +76,8 @@ analysis/        mixed_effects.R (lme4)
 configs/         c1_agent_only.yaml (live), c1_mock.yaml (offline)
 tests/unit       per module
 tests/contract   what every plug-in must keep true
+tests/fixtures   synthetic mini-benchmark in InjecAgent's format, for offline tests
+scripts/         fetch_injecagent.py (pinned, sha256-checked download)
 ```
 
 ## Adding a gateway (C3, C4)

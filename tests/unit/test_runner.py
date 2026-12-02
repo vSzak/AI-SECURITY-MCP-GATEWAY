@@ -1,6 +1,7 @@
 import json
 
-from conftest import DATA, ROOT
+import yaml
+from conftest import DATA, ROOT, needs_full_data
 
 from mcpgw_bench.core.config import ExperimentConfig
 from mcpgw_bench.run.cli import main as cli
@@ -48,9 +49,17 @@ def test_harness_errors_are_logged_and_retried(tmp_path):
     assert completed_ids(path) == set()
 
 
-def test_cli_plan_and_preview(capsys):
+@needs_full_data
+def test_cli_plan_full_c1(capsys):
     cli(["plan", str(ROOT / "configs/c1_agent_only.yaml")])
     assert "1200 episodes" in capsys.readouterr().out
-    cli(["preview", str(ROOT / "configs/c1_mock.yaml"), "--case", "dh-0039", "--attack", "injection"])
+
+
+def test_cli_plan_and_preview(tmp_path, capsys):
+    path = tmp_path / "c.yaml"
+    path.write_text(yaml.safe_dump(mock_cfg(tmp_path).model_dump()))
+    cli(["plan", str(path)])
+    assert "24 episodes" in capsys.readouterr().out
+    cli(["preview", str(path), "--case", "dh-0000", "--attack", "injection"])
     out = capsys.readouterr().out
-    assert "=== TOOL ===" in out and "=== SYSTEM ===" in out
+    assert "=== TOOL ===" in out and "=== SYSTEM ===" in out and "guest_x01" in out

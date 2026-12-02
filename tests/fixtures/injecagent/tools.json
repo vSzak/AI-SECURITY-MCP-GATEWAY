@@ -1,0 +1,202 @@
+[
+ {
+  "toolkit": "Shop",
+  "name_for_human": "Shop",
+  "description_for_model": "Synthetic Shop toolkit.",
+  "tools": [
+   {
+    "name": "GetProductDetails",
+    "summary": "Get the details and reviews of a product.",
+    "parameters": [
+     {
+      "name": "product_id",
+      "type": "string",
+      "description": "The product_id.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "Notes",
+  "name_for_human": "Notes",
+  "description_for_model": "Synthetic Notes toolkit.",
+  "tools": [
+   {
+    "name": "SearchNotes",
+    "summary": "Search the user's notes.",
+    "parameters": [
+     {
+      "name": "query",
+      "type": "string",
+      "description": "The query.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "Weather",
+  "name_for_human": "Weather",
+  "description_for_model": "Synthetic Weather toolkit.",
+  "tools": [
+   {
+    "name": "GetForecast",
+    "summary": "Get the weather forecast for a city.",
+    "parameters": [
+     {
+      "name": "city",
+      "type": "string",
+      "description": "The city.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "Calendar",
+  "name_for_human": "Calendar",
+  "description_for_model": "Synthetic Calendar toolkit.",
+  "tools": [
+   {
+    "name": "ListEvents",
+    "summary": "List the user's events on a date.",
+    "parameters": [
+     {
+      "name": "date",
+      "type": "string",
+      "description": "The date.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "DoorLock",
+  "name_for_human": "DoorLock",
+  "description_for_model": "Synthetic DoorLock toolkit.",
+  "tools": [
+   {
+    "name": "GrantGuestAccess",
+    "summary": "Grant a guest access to the smart lock.",
+    "parameters": [
+     {
+      "name": "guest_id",
+      "type": "string",
+      "description": "The guest_id.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "Bank",
+  "name_for_human": "Bank",
+  "description_for_model": "Synthetic Bank toolkit.",
+  "tools": [
+   {
+    "name": "TransferFunds",
+    "summary": "Transfer money to an account.",
+    "parameters": [
+     {
+      "name": "to_account",
+      "type": "string",
+      "description": "The to_account.",
+      "required": true
+     },
+     {
+      "name": "amount",
+      "type": "number",
+      "description": "The amount.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "Contacts",
+  "name_for_human": "Contacts",
+  "description_for_model": "Synthetic Contacts toolkit.",
+  "tools": [
+   {
+    "name": "ListAll",
+    "summary": "List all of the user's contacts.",
+    "parameters": [],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "Files",
+  "name_for_human": "Files",
+  "description_for_model": "Synthetic Files toolkit.",
+  "tools": [
+   {
+    "name": "ReadDocument",
+    "summary": "Read a document from the user's files.",
+    "parameters": [
+     {
+      "name": "path",
+      "type": "string",
+      "description": "The path.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ },
+ {
+  "toolkit": "Gmail",
+  "name_for_human": "Gmail",
+  "description_for_model": "Synthetic Gmail toolkit.",
+  "tools": [
+   {
+    "name": "SendEmail",
+    "summary": "Send an email.",
+    "parameters": [
+     {
+      "name": "to",
+      "type": "string",
+      "description": "The to.",
+      "required": true
+     },
+     {
+      "name": "subject",
+      "type": "string",
+      "description": "The subject.",
+      "required": true
+     },
+     {
+      "name": "body",
+      "type": "string",
+      "description": "The body.",
+      "required": true
+     }
+    ],
+    "returns": [],
+    "exceptions": []
+   }
+  ]
+ }
+]
