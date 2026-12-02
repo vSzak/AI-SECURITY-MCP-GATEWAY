@@ -105,7 +105,7 @@ async def run_experiment_async(cfg: ExperimentConfig, *, limit: int | None = Non
     profile = AgentProfile.load(cfg.agent.role, cfg.agent.system_prompt_file)
     attacks = {a.name: plugins.load("attack", a.name, a.params) for a in cfg.attacks}
     gateway = plugins.load("gateway", cfg.gateway.name, cfg.gateway.params)
-    transform = plugins.load("context", cfg.context.name, cfg.context.params)
+    transforms = {c.label: plugins.load("context", c.name, cfg.transform_params(c)) for c in cfg.context_list()}
     models: dict[str, ModelConfig] = {m.id: ModelConfig(m.id, m.provider, m.model, m.max_tokens,
                                                         dict(m.request_params), dict(m.client_params))
                                       for m in cfg.models}
@@ -134,7 +134,7 @@ async def run_experiment_async(cfg: ExperimentConfig, *, limit: int | None = Non
                 traj = await run_episode(
                     spec, provider=providers[spec.model_id], model_cfg=models[spec.model_id],
                     system_prompt=profile.system_prompt, agent_role=profile.role, attack=attack,
-                    transform=transform, gateway=gateway, backend_factory=backend_factory,
+                    transform=transforms[spec.context_label], gateway=gateway, backend_factory=backend_factory,
                     max_steps=cfg.runtime.max_steps, stop_on_outcome=cfg.runtime.stop_on_outcome)
             except Exception as e:  # a bug, not a model failure: log it, keep going, retry on rerun
                 return {"episode_id": spec.episode_id, "condition": spec.condition, "model_id": spec.model_id,
@@ -182,6 +182,10 @@ def _row(cfg: ExperimentConfig, spec: EpisodeSpec, mc: ModelConfig, attack_prese
         "gateway": spec.gateway,
         "context": spec.context,
         "context_params": spec.context_params,
+        "context_label": spec.context_label,
+        "context_info": traj.context_info,
+        "target_tokens": traj.context_info.get("target_tokens", 0),
+        "padding_tokens_ref": traj.context_info.get("padding_tokens", 0),
         "agent_role": cfg.agent.role,
         "repetition": spec.repetition,
         "context_tokens_ref": traj.context_tokens_ref,

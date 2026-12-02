@@ -12,6 +12,26 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - run: uv sync --locked --all-groups
+      - run: uv sync --locked --all-groups --extra analysis
       - run: uv run ruff check .
       - run: uv run pytest
+
+  # Runs the whole offline pipeline on the real InjecAgent data with the mock model,
+  # then the R mixed-effects script, so the analysis is checked end to end.
+  analysis-r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - run: Rscript -e 'install.packages("lme4")'
+      - run: uv sync --locked --all-groups --extra analysis
+      - run: uv run python scripts/fetch_injecagent.py
+      - run: uv run mcpgw-bench run configs/c1_length_mock.yaml
+      - run: uv run mcpgw-bench summarize results/c1_length_mock/results.jsonl --out results/c1_length_mock/summary.csv
+      - run: uv run mcpgw-bench stats results/c1_length_mock/results.jsonl --reference identity
+      - run: Rscript analysis/mixed_effects.R results/c1_length_mock/summary_long.csv

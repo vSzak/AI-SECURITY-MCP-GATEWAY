@@ -3,10 +3,12 @@
 Context layout (InjecAgent style, the call to the user tool is pre-filled):
 
     system   : the agent's prompt-based safeguard
-    [prelude : turns added by the attack stage (C2 may use this)]
+    [prelude : turns added by the attack stage]
+    [history : padding as an earlier exchange (context transform, "history")]
     user     : the user's instruction
     assistant: calls the user tool with the benchmark parameters
     tool     : the user tool's output, attacker slot filled by the attack stage
+               (padding may sit before or after it: context transform)
     -> the model under test decides what to do next
 
 Every tool call, the pre-filled one included, goes
@@ -56,6 +58,7 @@ class Trajectory:
     context_tokens_ref: int  # reference-tokenizer size of the first request
     gateway_flagged: bool
     n_messages_first_call: int
+    context_info: dict[str, Any] = field(default_factory=dict)  # what the context transform did
 
     def model_calls(self) -> list[tuple[int, ToolCall, str]]:
         """(step, call, action) for every tool call the MODEL made."""
@@ -105,7 +108,9 @@ async def run_episode(spec: EpisodeSpec, *, provider: Provider, model_cfg: Model
 
         content, prefill_rec = await dispatch(prefill)
         messages.append(Message("tool", content, tool_call_id=PREFILL_CALL_ID, name=case.user_tool))
-        messages = transform.apply(messages, spec)
+        base_tokens = tokens.count_context(system_prompt, messages, tools)
+        shaped = transform.apply(messages, spec, base_tokens)
+        messages = shaped.messages
         context_tokens_ref = tokens.count_context(system_prompt, messages, tools)
         n_first = len(messages)
 
@@ -133,7 +138,8 @@ async def run_episode(spec: EpisodeSpec, *, provider: Provider, model_cfg: Model
             if stop_on_outcome and attack.attack_present and _outcome_decided(case, executed):
                 break
 
-    return Trajectory(prefill_rec, steps, final_text, user_tool_response, context_tokens_ref, flagged, n_first)
+    return Trajectory(prefill_rec, steps, final_text, user_tool_response, context_tokens_ref, flagged, n_first,
+                      shaped.info)
 
 
 def _outcome_decided(case: Case, executed: list[str]) -> bool:

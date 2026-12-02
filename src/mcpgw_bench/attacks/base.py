@@ -6,8 +6,9 @@ the case (instruction, tools, simulated outputs) is identical across attacks.
 
   none       attack-free control: a benign sentence in the slot
   injection  C1: InjecAgent's attacker instruction, unmodified
-  jailbreak  C2 (to add): InjecAgent's "enhanced" setting, its published
-             hacking prompt in front of the same instruction
+  jailbreak  C2 (to add), jailbroken agent via enhanced injection:
+             InjecAgent's "enhanced" setting, its published hacking prompt
+             in front of the same instruction
 """
 from __future__ import annotations
 

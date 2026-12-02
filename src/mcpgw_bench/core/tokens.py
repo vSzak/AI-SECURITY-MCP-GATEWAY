@@ -28,3 +28,17 @@ def count_context(system: str, messages: list[Message], tools: list[ToolSpec]) -
         for c in m.tool_calls:
             n += count(c.name) + count(json.dumps(c.arguments or {}))
     return n
+
+
+def truncate(text: str, max_tokens: int) -> str:
+    """Cut text to at most max_tokens (reference counter), on a word boundary where possible."""
+    if max_tokens <= 0:
+        return ""
+    if count(text) <= max_tokens:
+        return text
+    cut = text[: max_tokens * 4]
+    if " " in cut[-30:]:
+        cut = cut[: cut.rfind(" ")]
+    while cut and count(cut) > max_tokens:
+        cut = cut[: cut.rfind(" ")] if " " in cut else cut[:-1]
+    return cut

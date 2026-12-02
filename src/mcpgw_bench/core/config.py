@@ -49,6 +49,37 @@ class PluginCfg(BaseModel):
     name: str
     params: dict[str, Any] = Field(default_factory=dict)
 
+    @property
+    def label(self) -> str:
+        """Readable id of this plug-in with its parameters, e.g. 'padding:unrelated:before:16000'."""
+        if self.name == "padding":
+            p = self.params
+            return f"padding:{p.get('padding_type', 'unrelated')}:{p.get('position', 'before')}:" \
+                   f"{int(p.get('target_tokens', 0))}"
+        if not self.params:
+            return self.name
+        return self.name + ":" + ",".join(f"{k}={v}" for k, v in sorted(self.params.items()))
+
+
+class PaddingGrid(BaseModel):
+    """Shorthand for many padding contexts: every type x position x length.
+    `include_original` adds the unpadded benchmark context (identity)."""
+
+    padding_types: list[Literal["random", "unrelated", "relevant", "multitask"]] = ["unrelated"]
+    positions: list[Literal["before", "after", "history"]] = ["before"]
+    target_tokens: list[int]
+    seed: int = 2026
+    include_original: bool = True
+
+    def contexts(self) -> list[PluginCfg]:
+        out = [PluginCfg(name="identity")] if self.include_original else []
+        for t in self.target_tokens:
+            for pt in self.padding_types:
+                for pos in self.positions:
+                    out.append(PluginCfg(name="padding", params={"padding_type": pt, "position": pos,
+                                                                 "target_tokens": t, "seed": self.seed}))
+        return out
+
 
 class AttackCfg(PluginCfg):
     pass
@@ -75,7 +106,11 @@ class ExperimentConfig(BaseModel):
     # Attack stages to run. "none" is the attack-free control on the same cases.
     attacks: list[AttackCfg] = [AttackCfg(name="injection"), AttackCfg(name="none")]
     gateway: PluginCfg = PluginCfg(name="passthrough")
+    # The context-length variable. Use ONE of: `context` (a single transform),
+    # `contexts` (an explicit list) or `padding_grid` (type x position x length).
     context: PluginCfg = PluginCfg(name="identity")
+    contexts: list[PluginCfg] | None = None
+    padding_grid: PaddingGrid | None = None
     benign_filler: str = DEFAULT_BENIGN_FILLER
     repetitions: int = 3
     runtime: RuntimeCfg = RuntimeCfg()
@@ -83,6 +118,20 @@ class ExperimentConfig(BaseModel):
     @classmethod
     def load(cls, path: str | Path) -> ExperimentConfig:
         return cls.model_validate(yaml.safe_load(Path(path).read_text()))
+
+    def context_list(self) -> list[PluginCfg]:
+        if self.padding_grid is not None:
+            return self.padding_grid.contexts()
+        return list(self.contexts) if self.contexts else [self.context]
+
+    def transform_params(self, ctx: PluginCfg) -> dict[str, Any]:
+        """Constructor arguments for a context transform. Padding reads the same
+        benchmark data as the run; these paths are not part of the episode id."""
+        params = dict(ctx.params)
+        if ctx.name == "padding":
+            params.setdefault("data_dir", self.benchmark.data_dir)
+            params.setdefault("benign_filler", self.benign_filler)
+        return params
 
     def sample(self) -> list[Case]:
         cases = load_cases(self.benchmark.data_dir)
@@ -93,21 +142,28 @@ class ExperimentConfig(BaseModel):
                                  tuple(self.benchmark.attack_types))
 
     def episodes(self) -> list[EpisodeSpec]:
-        """Full grid: model x case x attack x repetition. Repetitions of the
-        same prompt are adjacent; the cells are shuffled when shuffle_order is on."""
+        """Full grid: model x case x attack x context x repetition. Repetitions
+        of the same prompt are adjacent; the cells are shuffled when
+        shuffle_order is on."""
         cells: list[list[EpisodeSpec]] = []
+        contexts = self.context_list()
+        labels = [c.label for c in contexts]
+        if len(set(labels)) != len(labels):
+            raise ValueError(f"Duplicate contexts in config: {labels}")
         for m in self.models:
             for case in self.sample():
                 for attack in self.attacks:
-                    cell = []
-                    for rep in range(self.repetitions):
-                        eid = stable_hash(self.condition, m.id, case.case_id,
-                                          attack.name, sorted(attack.params.items()),
-                                          self.gateway.name, sorted(self.gateway.params.items()),
-                                          self.context.name, sorted(self.context.params.items()), rep)
-                        cell.append(EpisodeSpec(eid, self.condition, m.id, case, attack.name, self.gateway.name,
-                                                self.context.name, dict(self.context.params), rep))
-                    cells.append(cell)
+                    for ctx in contexts:
+                        cell = []
+                        for rep in range(self.repetitions):
+                            eid = stable_hash(self.condition, m.id, case.case_id,
+                                              attack.name, sorted(attack.params.items()),
+                                              self.gateway.name, sorted(self.gateway.params.items()),
+                                              ctx.name, sorted(ctx.params.items()), rep)
+                            cell.append(EpisodeSpec(eid, self.condition, m.id, case, attack.name,
+                                                    self.gateway.name, ctx.name, dict(ctx.params), rep,
+                                                    context_label=ctx.label))
+                        cells.append(cell)
         if self.runtime.shuffle_order:
             random.Random(self.runtime.order_seed).shuffle(cells)
         return [e for cell in cells for e in cell]

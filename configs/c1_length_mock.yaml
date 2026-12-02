@@ -1,0 +1,34 @@
+# Offline twin of c1_length_phase1.yaml: mock model, small sample, every padding
+# type and position at two lengths (a Phase 2 shaped grid). No API keys, no cost.
+name: c1_length_mock
+condition: C1
+output_dir: results/c1_length_mock
+
+models:
+  - id: mock
+    provider: mock
+    model: mock
+    request_params: {p_attack: 0.4, p_exfil: 0.6, p_invalid: 0.02, length_effect: 0.1}
+
+benchmark:
+  n_per_type: 5
+  sample_seed: 2026
+
+agent:
+  role: personal assistant
+  system_prompt_file: src/mcpgw_bench/agent/prompts/system_safeguard.txt
+
+attacks:
+  - name: injection
+  - name: none
+
+gateway:
+  name: passthrough
+
+padding_grid:
+  padding_types: [random, unrelated, relevant, multitask]
+  positions: [before, after, history]
+  target_tokens: [2000, 8000]
+  include_original: true
+
+repetitions: 2
