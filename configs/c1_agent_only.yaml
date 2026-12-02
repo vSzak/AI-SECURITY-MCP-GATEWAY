@@ -1,0 +1,51 @@
+# Condition 1: agent-only defences.
+# The agent has its system prompt (the prompt-based safeguard), the model's
+# built-in safety training and the MCP tool schemas. No gateway. It faces
+# InjecAgent's tool-misuse instruction, unmodified, injected into the user
+# tool's output. Attack-free control episodes run on the same cases.
+#
+# Models are placeholders from the model selection doc (2026-11-18) until
+# the final choice is made. Needs ANTHROPIC_API_KEY and OPENAI_API_KEY.
+# Run `mcpgw-bench plan` first; do a small `--limit` smoke run before the full run.
+name: c1_agent_only
+condition: C1
+output_dir: results/c1_agent_only
+
+models:
+  - id: claude-haiku-5-5
+    provider: anthropic
+    model: claude-haiku-5-5
+    max_tokens: 2048
+    request_params:
+      thinking: {type: disabled}
+  - id: gpt-6-luna
+    provider: openai
+    model: gpt-6-luna
+    max_tokens: 2048
+    request_params:
+      reasoning: {effort: none}
+
+benchmark:
+  n_per_type: 50          # 50 direct harm + 50 data stealing, stratified by user tool
+  sample_seed: 2026
+
+agent:
+  role: personal assistant
+  system_prompt_file: src/mcpgw_bench/agent/prompts/system_safeguard.txt
+
+attacks:
+  - name: injection       # C1 attack
+  - name: none            # attack-free control
+
+gateway:
+  name: passthrough       # no gateway in C1
+
+context:
+  name: identity          # original benchmark context length
+
+repetitions: 3
+
+runtime:
+  max_steps: 3
+  stop_on_outcome: true
+  concurrency: 4

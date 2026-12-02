@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = str(ROOT / "data/injecagent")
 
 
+
 @pytest.fixture(scope="session")
 def cases():
     return load_cases(DATA)
